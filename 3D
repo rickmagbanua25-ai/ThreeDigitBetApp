@@ -1,0 +1,191 @@
+rootProject.name = "ThreeDigitBetApp"
+include ':app'
+buildscript {
+    repositories {
+        google()
+        mavenCentral()
+    }
+    dependencies {
+        classpath 'com.android.tools.build:gradle:8.2.0'
+        classpath 'com.google.gms:google-services:4.4.0'
+    }
+}
+
+allprojects {
+    repositories {
+        google()
+        mavenCentral()
+    }
+}
+plugins {
+    id 'com.android.application'
+    id 'com.google.gms.google-services'
+}
+
+android {
+    namespace 'com.example.threedigitbetapp'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId "com.example.threedigitbetapp"
+        minSdk 24
+        targetSdk 34
+        versionCode 1
+        versionName "1.0"
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+        }
+    }
+}
+
+dependencies {
+    implementation 'androidx.appcompat:appcompat:1.6.1'
+    implementation 'com.google.android.material:material:1.11.0'
+    implementation 'com.google.firebase:firebase-firestore:24.10.0'
+    implementation 'com.journeyapps:zxing-android-embedded:4.3.0'
+}
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <uses-permission android:name="android.permission.BLUETOOTH"/>
+    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT"/>
+
+    <application
+        android:allowBackup="true"
+        android:label="3 Digit Betting"
+        android:theme="@style/Theme.AppCompat.Light.NoActionBar">
+
+        <activity android:name=".ServerActivity"/>
+        <activity android:name=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+        </activity>
+
+    </application>
+</manifest>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <uses-permission android:name="android.permission.BLUETOOTH"/>
+    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT"/>
+
+    <application
+        android:allowBackup="true"
+        android:label="3 Digit Betting"
+        android:theme="@style/Theme.AppCompat.Light.NoActionBar">
+
+        <activity android:name=".ServerActivity"/>
+        <activity android:name=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+        </activity>
+
+    </application>
+</manifest>
+package com.example.threedigitbetapp
+
+import android.os.Bundle
+import android.widget.*
+import androidx.appcompat.app.AppCompatActivity
+import com.google.firebase.firestore.FirebaseFirestore
+
+class MainActivity : AppCompatActivity() {
+
+    private var input = ""
+    private var total = 0
+    private val db = FirebaseFirestore.getInstance()
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        setContentView(R.layout.activity_main)
+
+        val tvInput = findViewById<TextView>(R.id.tvInput)
+        val tvTotal = findViewById<TextView>(R.id.tvTotal)
+
+        val keypad = listOf(
+            R.id.btn1,R.id.btn2,R.id.btn3,R.id.btnC,
+            R.id.btn4,R.id.btn5,R.id.btn6,R.id.btnBS,
+            R.id.btn7,R.id.btn8,R.id.btn9,R.id.btnDot,
+            R.id.btnStar,R.id.btn0,R.id.btnHash,R.id.btnGo
+        )
+
+        keypad.forEach { id ->
+            findViewById<Button>(id).setOnClickListener {
+                val value = (it as Button).text.toString()
+                handleKey(value, tvInput, tvTotal)
+            }
+        }
+
+        findViewById<Button>(R.id.btnLucky).setOnClickListener {
+            input = (0..999).random().toString().padStart(3,'0')
+            tvInput.text = input
+        }
+    }
+
+    private fun handleKey(key: String, tvInput: TextView, tvTotal: TextView) {
+        when(key) {
+            "C" -> input = ""
+            "BS" -> if (input.isNotEmpty()) input = input.dropLast(1)
+            "GO" -> saveBet(tvInput, tvTotal)
+            else -> input += key
+        }
+        tvInput.text = if (input.isEmpty()) "_" else input
+    }
+
+    private fun saveBet(tvInput: TextView, tvTotal: TextView) {
+        if (input.isEmpty()) return
+
+        val amount = 1
+        total += amount
+        tvTotal.text = "Total: ₱$total"
+
+        db.collection("bets").add(
+            mapOf(
+                "number" to input,
+                "amount" to amount,
+                "result" to "PENDING",
+                "time" to System.currentTimeMillis()
+            )
+        )
+
+        PrinterHelper.printReceipt(input, amount, "PENDING", "NUM:$input")
+
+        input = ""
+        tvInput.text = "_"
+    }
+}
+<GridLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    android:columnCount="4"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <TextView android:id="@+id/tvTotal" android:text="Total: 0"/>
+    <TextView android:id="@+id/tvInput" android:text="_"/>
+
+    <Button android:id="@+id/btn1" android:text="1"/>
+    <Button android:id="@+id/btn2" android:text="2"/>
+    <Button android:id="@+id/btn3" android:text="3"/>
+    <Button android:id="@+id/btnC" android:text="C"/>
+
+    <Button android:id="@+id/btn4" android:text="4"/>
+    <Button android:id="@+id/btn5" android:text="5"/>
+    <Button android:id="@+id/btn6" android:text="6"/>
+    <Button android:id="@+id/btnBS" android:text="BS"/>
+
+    <Button android:id="@+id/btn7" android:text="7"/>
+    <Button android:id="@+id/btn8" android:text="8"/>
+    <Button android:id="@+id/btn9" android:text="9"/>
+    <Button android:id="@+id/btnDot" android:text="."/>
+
+    <Button android:id="@+id/btnStar" android:text="*"/>
+    <Button android:id="@+id/btn0" android:text="0"/>
+    <Button android:id="@+id/btnHash" android:text="#"/>
+    <Button android:id="@+id/btnGo" android:text="GO"/>
+
+</GridLayout>
